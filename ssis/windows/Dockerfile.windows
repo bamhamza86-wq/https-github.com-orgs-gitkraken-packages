@@ -1,0 +1,30 @@
+## Dockerfile Windows template pour construire une image contenant SQL Server + SSIS
+# Remarques importantes :
+# - Ce Dockerfile est destiné à être construit sur un hôte Windows avec Docker configuré en "Windows containers".
+# - Il ne peut pas être construit sur un hôte Linux.
+# - Vous devez fournir les installateurs (ou utiliser un téléchargement automatisé) — les binaires Microsoft ne peuvent pas être inclus ici.
+
+FROM mcr.microsoft.com/windows/servercore:ltsc2022
+
+SHELL ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference = 'Stop';"]
+
+WORKDIR C:\temp
+
+# Copiez ici les installateurs nécessaires dans le contexte de build avant d'exécuter `docker build`.
+# Exemples attendus dans le contexte build:
+# - SQLServer2019-SSEI-Dev.exe (ou l'installateur complet de SQL Server)
+# - SSDT/ISPackage.ispac (optionnel, pour déploiement)
+
+# Copier le dossier d'installation
+COPY ["install/", "C:/install/"]
+
+# Copier le script d'installation PowerShell dans l'image
+COPY ["install_ssis.ps1", "C:/install_ssis.ps1"]
+
+# Exécuter le script d'installation (silencieux). Pas de continuation de ligne pour éviter des erreurs de parsing.
+RUN powershell -NoProfile -ExecutionPolicy Bypass -Command "C:\install_ssis.ps1; Remove-Item -Recurse -Force C:\install\* -ErrorAction SilentlyContinue"
+
+# Exposer le port SQL Server (si l'instance est dans le conteneur)
+EXPOSE 1433
+
+CMD ["powershell.exe", "-NoLogo", "-ExecutionPolicy", "Bypass"]
